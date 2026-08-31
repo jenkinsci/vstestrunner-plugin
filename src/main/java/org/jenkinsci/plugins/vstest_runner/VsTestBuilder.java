@@ -31,7 +31,6 @@ import hudson.util.ListBoxModel;
 import jenkins.model.Jenkins;
 import jenkins.tasks.SimpleBuildStep;
 
-import org.apache.commons.lang.StringUtils;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
@@ -68,13 +67,13 @@ public class VsTestBuilder extends Builder implements SimpleBuildStep {
     }
 
     protected Object readResolve() {
-        if (StringUtils.isNotBlank((otherPlatform))) {
+        if (!isBlank(otherPlatform)) {
             this.platform = otherPlatform;
         }
-        if (StringUtils.isNotBlank(otherFramework)) {
+        if (!isBlank(otherFramework)) {
             this.framework = otherFramework;
         }
-        if (StringUtils.isNotBlank(otherLogger)) {
+        if (!isBlank(otherLogger)) {
             this.logger = otherLogger;
         }
         return this;
@@ -313,7 +312,7 @@ public class VsTestBuilder extends Builder implements SimpleBuildStep {
         args.add(pathToVsTest);
 
         // Target dll path
-        if (!StringUtils.isBlank(testFiles)) {
+        if (!isBlank(testFiles)) {
             List<String> targets = getTestFilesArguments(workspace, env);
             if (targets.size() == 0) {
                 listener.getLogger().println("no files matching the pattern " + this.testFiles);
@@ -326,17 +325,17 @@ public class VsTestBuilder extends Builder implements SimpleBuildStep {
         }
 
         // Run tests with additional settings such as data collectors.
-        if (!StringUtils.isBlank(settings)) {
+        if (!isBlank(settings)) {
             args.add(convertArgumentWithQuote("Settings", replaceMacro(settings, env)));
         }
 
         // Run tests with names that match the provided values.
-        if (!StringUtils.isBlank(tests)) {
+        if (!isBlank(tests)) {
             args.add(convertArgument("Tests", replaceMacro(tests, env)));
         }
 
         // Run tests that match the given expression.
-        if (!StringUtils.isBlank(testCaseFilter)) {
+        if (!isBlank(testCaseFilter)) {
             args.add(convertArgumentWithQuote("TestCaseFilter", replaceMacro(testCaseFilter, env)));
         }
 
@@ -361,24 +360,24 @@ public class VsTestBuilder extends Builder implements SimpleBuildStep {
 
         // Target platform architecture to be used for test execution.
         String platformArg = getPlatformArgument(env);
-        if (!StringUtils.isBlank(platformArg)) {
+        if (!isBlank(platformArg)) {
             args.add(convertArgument("Platform", platformArg));
         }
 
         // Target .NET Framework version to be used for test execution.
         String frameworkArg = getFrameworkArgument(env);
-        if (!StringUtils.isBlank(frameworkArg)) {
+        if (!isBlank(frameworkArg)) {
             args.add(convertArgument("Framework", frameworkArg));
         }
 
         // Specify a logger for test results.
         String loggerArg = getLoggerArgument(env);
-        if (!StringUtils.isBlank(loggerArg)) {
+        if (!isBlank(loggerArg)) {
             args.add(convertArgument("Logger", loggerArg));
         }
 
         // Manual Command Line String
-        if (!StringUtils.isBlank(cmdLineArgs)) {
+        if (!isBlank(cmdLineArgs)) {
             args.add(replaceMacro(cmdLineArgs, env));
         }
 
@@ -440,7 +439,7 @@ public class VsTestBuilder extends Builder implements SimpleBuildStep {
             String testFile = testFilesTokenizer.nextToken();
             testFile = replaceMacro(testFile, env);
 
-            if (!StringUtils.isBlank(testFile)) {
+            if (!isBlank(testFile)) {
                 try {
                     for (FilePath filePath : workspace.list(testFile)) {
                         files.add(appendQuote(relativize(workspace, filePath)));
@@ -467,7 +466,26 @@ public class VsTestBuilder extends Builder implements SimpleBuildStep {
      */
     private String getFrameworkArgument(EnvVars env) {
         String expanded = replaceMacro(framework, env);
-        return useVs2017Plus ? StringUtils.capitalize(expanded) : expanded;
+        return useVs2017Plus ? capitalize(expanded) : expanded;
+    }
+
+    /* package */ static boolean isBlank(String value) {
+        if (value == null || value.length() == 0) {
+            return true;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isWhitespace(value.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* package */ static String capitalize(String value) {
+        if (value == null || value.length() == 0) {
+            return value;
+        }
+        return Character.toTitleCase(value.charAt(0)) + value.substring(1);
     }
 
     /**
